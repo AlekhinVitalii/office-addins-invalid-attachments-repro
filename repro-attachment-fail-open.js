@@ -38,7 +38,7 @@
  */
 
 Office.onReady(() => {
-  console.log('[repro] Office.js ready.');
+  console.log("[repro] Office.js ready.");
 });
 
 // Verbatim port of OutlookDocument.getAttachments() (office-classifier) —
@@ -47,17 +47,17 @@ function getAttachments(item) {
   return new Promise((resolve) => {
     const options = { asyncContext: { currentItem: item } };
 
-    console.log('[repro] Calling getAttachmentsAsync...');
+    console.log("[repro] Calling getAttachmentsAsync...");
 
     item.getAttachmentsAsync(options, (result) => {
-      console.log('[repro] getAttachmentsAsync returned.', {
+      console.log("[repro] getAttachmentsAsync returned.", {
         status: result.status,
         count: result.value?.length,
         error: result.error,
       });
 
       if (result.status === Office.AsyncResultStatus.Failed) {
-        console.error('[repro] getAttachmentsAsync failed.', result.error);
+        console.error("[repro] getAttachmentsAsync failed.", result.error);
         resolve([]);
         return;
       }
@@ -66,7 +66,7 @@ function getAttachments(item) {
         const contentPromises = [];
 
         for (const attachment of result.value) {
-          console.log('[repro] Found attachment.', {
+          console.log("[repro] Found attachment.", {
             id: attachment.id,
             name: attachment.name,
             isInline: attachment.isInline,
@@ -74,43 +74,68 @@ function getAttachments(item) {
           });
 
           if (attachment.isInline) {
-            console.log(`[repro] Skip processing inline attachment: ${attachment.name}`);
+            console.log(
+              `[repro] Skip processing inline attachment: ${attachment.name}`,
+            );
             continue;
           }
 
-          if (attachment.attachmentType === Office.MailboxEnums.AttachmentType.File) {
+          if (
+            attachment.attachmentType ===
+            Office.MailboxEnums.AttachmentType.File
+          ) {
             const contentPromise = new Promise((contentResolve) => {
-              console.log(`[repro] Calling getAttachmentContentAsync for "${attachment.name}" (id=${attachment.id})...`);
+              console.log(
+                `[repro] Calling getAttachmentContentAsync for "${attachment.name}" (id=${attachment.id})...`,
+              );
 
-              result.asyncContext.currentItem.getAttachmentContentAsync(attachment.id, (attachmentContent) => {
-                console.log(`[repro] getAttachmentContentAsync returned for "${attachment.name}".`, {
-                  status: attachmentContent.status,
-                  format: attachmentContent.value?.format,
-                  error: attachmentContent.error,
-                });
-
-                // A failed download (e.g. OWA attachment service 503) must resolve,
-                // otherwise the OnMessageSend event never completes and the send hangs.
-                if (attachmentContent.status === Office.AsyncResultStatus.Failed || !attachmentContent.value) {
-                  console.error(`[repro] getAttachmentContent failed for "${attachment.name}".`, attachmentContent.error);
-                  contentResolve(null);
-                  return;
-                }
-
-                if (attachmentContent.value.format === Office.MailboxEnums.AttachmentContentFormat.Base64) {
+              result.asyncContext.currentItem.getAttachmentContentAsync(
+                attachment.id,
+                (attachmentContent) => {
                   console.log(
-                    `[repro] Got base64 content for "${attachment.name}", length=${attachmentContent.value.content.length}.`
+                    `[repro] getAttachmentContentAsync returned for "${attachment.name}".`,
+                    {
+                      status: attachmentContent.status,
+                      format: attachmentContent.value?.format,
+                      error: attachmentContent.error,
+                    },
                   );
-                  // Allow file attachment, but not email item, .icalendar or cloud
-                  contentResolve({
-                    name: attachment.name,
-                    base64Content: attachmentContent.value.content,
-                  });
-                } else {
-                  console.log(`[repro] Non-base64 format for "${attachment.name}": ${attachmentContent.value.format} — skipping.`);
-                  contentResolve(null);
-                }
-              });
+
+                  // A failed download (e.g. OWA attachment service 503) must resolve,
+                  // otherwise the OnMessageSend event never completes and the send hangs.
+                  if (
+                    attachmentContent.status ===
+                      Office.AsyncResultStatus.Failed ||
+                    !attachmentContent.value
+                  ) {
+                    console.error(
+                      `[repro] getAttachmentContent failed for "${attachment.name}".`,
+                      attachmentContent.error,
+                    );
+                    contentResolve(null);
+                    return;
+                  }
+
+                  if (
+                    attachmentContent.value.format ===
+                    Office.MailboxEnums.AttachmentContentFormat.Base64
+                  ) {
+                    console.log(
+                      `[repro] Got base64 content for "${attachment.name}", length=${attachmentContent.value.content.length}.`,
+                    );
+                    // Allow file attachment, but not email item, .icalendar or cloud
+                    contentResolve({
+                      name: attachment.name,
+                      base64Content: attachmentContent.value.content,
+                    });
+                  } else {
+                    console.log(
+                      `[repro] Non-base64 format for "${attachment.name}": ${attachmentContent.value.format} — skipping.`,
+                    );
+                    contentResolve(null);
+                  }
+                },
+              );
             });
             contentPromises.push(contentPromise);
           }
@@ -120,15 +145,19 @@ function getAttachments(item) {
           Promise.all(contentPromises).then((values) => {
             // Remove empty values
             const filtered = values.filter((x) => x);
-            console.log(`[repro] Attachment collection complete. ${filtered.length}/${contentPromises.length} succeeded.`);
+            console.log(
+              `[repro] Attachment collection complete. ${filtered.length}/${contentPromises.length} succeeded.`,
+            );
             resolve(filtered);
           });
         } else {
-          console.log('[repro] No file attachments to process (only inline, or none).');
+          console.log(
+            "[repro] No file attachments to process (only inline, or none).",
+          );
           resolve([]);
         }
       } else {
-        console.log('[repro] No attachments on this message.');
+        console.log("[repro] No attachments on this message.");
         resolve([]);
       }
     });
@@ -139,17 +168,25 @@ function getAttachments(item) {
 // used by findBrokenInlineAttachment below.
 function getInlineAttachments(item) {
   return new Promise((resolve) => {
-    console.log('[repro] Calling getAttachmentsAsync (inline check)...');
+    console.log("[repro] Calling getAttachmentsAsync (inline check)...");
 
     item.getAttachmentsAsync((result) => {
       if (result.status === Office.AsyncResultStatus.Failed) {
-        console.error('[repro] getAttachmentsAsync (inline check) failed.', result.error);
+        console.error(
+          "[repro] getAttachmentsAsync (inline check) failed.",
+          result.error,
+        );
         resolve([]);
         return;
       }
 
-      const inlineAttachments = result.value.filter((attachment) => attachment.isInline);
-      console.log(`[repro] Found ${inlineAttachments.length} inline attachment(s).`, inlineAttachments);
+      const inlineAttachments = result.value.filter(
+        (attachment) => attachment.isInline,
+      );
+      console.log(
+        `[repro] Found ${inlineAttachments.length} inline attachment(s).`,
+        inlineAttachments,
+      );
       resolve(inlineAttachments);
     });
   });
@@ -173,7 +210,9 @@ async function findBrokenInlineAttachment(item) {
 
   for (const attachment of inlineAttachments) {
     const result = await new Promise((resolve) => {
-      console.log(`[repro] Calling getAttachmentContentAsync for inline "${attachment.name}" (id=${attachment.id})...`);
+      console.log(
+        `[repro] Calling getAttachmentContentAsync for inline "${attachment.name}" (id=${attachment.id})...`,
+      );
       item.getAttachmentContentAsync(attachment.id, resolve);
     });
 
@@ -183,13 +222,16 @@ async function findBrokenInlineAttachment(item) {
       !result.value ||
       contentLength < MIN_INLINE_ATTACHMENT_CONTENT_LENGTH;
 
-    console.log(`[repro] Inline attachment content check for "${attachment.name}".`, {
-      status: result.status,
-      format: result.value?.format,
-      contentLength,
-      error: result.error,
-      broken,
-    });
+    console.log(
+      `[repro] Inline attachment content check for "${attachment.name}".`,
+      {
+        status: result.status,
+        format: result.value?.format,
+        contentLength,
+        error: result.error,
+        broken,
+      },
+    );
 
     if (broken) {
       return attachment;
@@ -201,10 +243,13 @@ async function findBrokenInlineAttachment(item) {
 
 function getBodyHtml(item) {
   return new Promise((resolve, reject) => {
-    console.log('[repro] Calling body.getAsync(Html)...');
+    console.log("[repro] Calling body.getAsync(Html)...");
 
     item.body.getAsync(Office.CoercionType.Html, (res) => {
-      console.log('[repro] body.getAsync returned.', { status: res.status, error: res.error });
+      console.log("[repro] body.getAsync returned.", {
+        status: res.status,
+        error: res.error,
+      });
 
       if (res.status === Office.AsyncResultStatus.Failed) {
         reject(res.error);
@@ -229,17 +274,26 @@ function setReproBanner(item) {
         </div>`;
         const htmlToSet = banner + currentHtml + banner;
 
-        console.log(`[repro] Calling body.setAsync(Html), addedAt=${addedAt}, length=${htmlToSet.length}...`);
+        console.log(
+          `[repro] Calling body.setAsync(Html), addedAt=${addedAt}, length=${htmlToSet.length}...`,
+        );
 
-        item.body.setAsync(htmlToSet, { coercionType: Office.CoercionType.Html }, (res) => {
-          console.log('[repro] body.setAsync returned.', { status: res.status, error: res.error });
+        item.body.setAsync(
+          htmlToSet,
+          { coercionType: Office.CoercionType.Html },
+          (res) => {
+            console.log("[repro] body.setAsync returned.", {
+              status: res.status,
+              error: res.error,
+            });
 
-          if (res.status === Office.AsyncResultStatus.Failed) {
-            reject(res.error);
-            return;
-          }
-          resolve();
-        });
+            if (res.status === Office.AsyncResultStatus.Failed) {
+              reject(res.error);
+              return;
+            }
+            resolve();
+          },
+        );
       })
       .catch(reject);
   });
@@ -254,17 +308,26 @@ function setReproBannerPrepend(item) {
       <strong>Prepended via body.prependAsync at:</strong> ${addedAt}
     </div>`;
 
-    console.log(`[repro] Calling body.prependAsync(Html), addedAt=${addedAt}, length=${banner.length}...`);
+    console.log(
+      `[repro] Calling body.prependAsync(Html), addedAt=${addedAt}, length=${banner.length}...`,
+    );
 
-    item.body.prependAsync(banner, { coercionType: Office.CoercionType.Html }, (res) => {
-      console.log('[repro] body.prependAsync returned.', { status: res.status, error: res.error });
+    item.body.prependAsync(
+      banner,
+      { coercionType: Office.CoercionType.Html },
+      (res) => {
+        console.log("[repro] body.prependAsync returned.", {
+          status: res.status,
+          error: res.error,
+        });
 
-      if (res.status === Office.AsyncResultStatus.Failed) {
-        reject(res.error);
-        return;
-      }
-      resolve();
-    });
+        if (res.status === Office.AsyncResultStatus.Failed) {
+          reject(res.error);
+          return;
+        }
+        resolve();
+      },
+    );
   });
 }
 
@@ -278,17 +341,26 @@ function prependOnSendBanner(item) {
       <strong>Prepended via body.prependOnSendAsync at:</strong> ${addedAt}
     </div>`;
 
-    console.log(`[repro] Calling body.prependOnSendAsync(Html), addedAt=${addedAt}, length=${banner.length}...`);
+    console.log(
+      `[repro] Calling body.prependOnSendAsync(Html), addedAt=${addedAt}, length=${banner.length}...`,
+    );
 
-    item.body.prependOnSendAsync(banner, { coercionType: Office.CoercionType.Html }, (res) => {
-      console.log('[repro] body.prependOnSendAsync returned.', { status: res.status, error: res.error });
+    item.body.prependOnSendAsync(
+      banner,
+      { coercionType: Office.CoercionType.Html },
+      (res) => {
+        console.log("[repro] body.prependOnSendAsync returned.", {
+          status: res.status,
+          error: res.error,
+        });
 
-      if (res.status === Office.AsyncResultStatus.Failed) {
-        reject(res.error);
-        return;
-      }
-      resolve();
-    });
+        if (res.status === Office.AsyncResultStatus.Failed) {
+          reject(res.error);
+          return;
+        }
+        resolve();
+      },
+    );
   });
 }
 
@@ -301,17 +373,26 @@ function appendOnSendBanner(item) {
       <strong>Appended via body.appendOnSendAsync at:</strong> ${addedAt}
     </div>`;
 
-    console.log(`[repro] Calling body.appendOnSendAsync(Html), addedAt=${addedAt}, length=${banner.length}...`);
+    console.log(
+      `[repro] Calling body.appendOnSendAsync(Html), addedAt=${addedAt}, length=${banner.length}...`,
+    );
 
-    item.body.appendOnSendAsync(banner, { coercionType: Office.CoercionType.Html }, (res) => {
-      console.log('[repro] body.appendOnSendAsync returned.', { status: res.status, error: res.error });
+    item.body.appendOnSendAsync(
+      banner,
+      { coercionType: Office.CoercionType.Html },
+      (res) => {
+        console.log("[repro] body.appendOnSendAsync returned.", {
+          status: res.status,
+          error: res.error,
+        });
 
-      if (res.status === Office.AsyncResultStatus.Failed) {
-        reject(res.error);
-        return;
-      }
-      resolve();
-    });
+        if (res.status === Office.AsyncResultStatus.Failed) {
+          reject(res.error);
+          return;
+        }
+        resolve();
+      },
+    );
   });
 }
 
@@ -320,12 +401,17 @@ function appendOnSendBanner(item) {
 function setReproInternetHeader(item) {
   return new Promise((resolve, reject) => {
     const addedAt = new Date().toISOString();
-    const headers = { 'X-GV-Repro': addedAt };
+    const headers = { "X-GV-Repro": addedAt };
 
-    console.log(`[repro] Calling internetHeaders.setAsync(X-GV-Repro=${addedAt})...`);
+    console.log(
+      `[repro] Calling internetHeaders.setAsync(X-GV-Repro=${addedAt})...`,
+    );
 
     item.internetHeaders.setAsync(headers, (res) => {
-      console.log('[repro] internetHeaders.setAsync returned.', { status: res.status, error: res.error });
+      console.log("[repro] internetHeaders.setAsync returned.", {
+        status: res.status,
+        error: res.error,
+      });
 
       if (res.status === Office.AsyncResultStatus.Failed) {
         reject(res.error);
@@ -337,15 +423,20 @@ function setReproInternetHeader(item) {
 }
 
 async function onMessageSendHandler(event) {
-  console.log(`[repro] onMessageSendHandler started at ${new Date().toISOString()}`);
+  console.log(
+    `[repro] onMessageSendHandler started at ${new Date().toISOString()}`,
+  );
 
   const item = Office.context.mailbox.item;
 
   try {
     const attachments = await getAttachments(item);
-    console.log('[repro] Collected attachments:', attachments);
+    console.log("[repro] Collected attachments:", attachments);
   } catch (error) {
-    console.error('[repro] Attachment collection failed/timed out — failing open.', error);
+    console.error(
+      "[repro] Attachment collection failed/timed out — failing open.",
+      error,
+    );
   }
 
   // let brokenInlineAttachment = null;
@@ -364,27 +455,27 @@ async function onMessageSendHandler(event) {
   //     console.error('[repro] Failed to prepend banner.', error);
   //   }
   // } else {
-    try {
-      // await setReproBanner(item);
-        await setReproBannerPrepend(item);
-      console.log('[repro] Set banner into body.');
-    } catch (error) {
-      console.error('[repro] Failed to set banner.', error);
-    }
+  try {
+    // await setReproBanner(item);
+    await setReproBannerPrepend(item);
+    console.log("[repro] Set banner into body.");
+  } catch (error) {
+    console.error("[repro] Failed to set banner.", error);
+  }
   // }
 
   try {
     await setReproInternetHeader(item);
-    console.log('[repro] Set X-GV-Repro internet header.');
+    console.log("[repro] Set X-GV-Repro internet header.");
   } catch (error) {
-    console.error('[repro] Failed to set internet header.', error);
+    console.error("[repro] Failed to set internet header.", error);
   }
 
-  console.log('[repro] Completing event, allowEvent=true.');
+  console.log("[repro] Completing event, allowEvent=true.");
   event.completed({ allowEvent: true });
 }
 
-Office.actions.associate('onMessageSendHandler', onMessageSendHandler);
+Office.actions.associate("onMessageSendHandler", onMessageSendHandler);
 
 // V2 handler (see repro-manifest-v2.xml) — same attachment collection as
 // onMessageSendHandler, but writes the banner via
@@ -394,33 +485,18 @@ Office.actions.associate('onMessageSendHandler', onMessageSendHandler);
 // never touch the existing body (inline attachments included), so there's
 // nothing to special-case.
 async function onMessageSendHandlerV2(event) {
-  console.log(`[repro] onMessageSendHandlerV2 started at ${new Date().toISOString()}`);
-
-  const item = Office.context.mailbox.item;
-
-  try {
-    const attachments = await getAttachments(item);
-    console.log('[repro] Collected attachments:', attachments);
-  } catch (error) {
-    console.error('[repro] Attachment collection failed/timed out — failing open.', error);
-  }
+  console.log(
+    `[repro] onMessageSendHandlerV2 started at ${new Date().toISOString()}`,
+  );
 
   try {
-    await prependOnSendBanner(item);
-    await appendOnSendBanner(item);
+    await setReproBanner(item);
   } catch (error) {
-    console.error('[repro] Failed to queue onSend banner(s).', error);
+    console.error("[repro] Failed to set repro banner.", error);
   }
 
-  try {
-    await setReproInternetHeader(item);
-    console.log('[repro] Set X-GV-Repro internet header.');
-  } catch (error) {
-    console.error('[repro] Failed to set internet header.', error);
-  }
-
-  console.log('[repro] Completing event (v2), allowEvent=true.');
+  console.log("[repro] Completing event (v2), allowEvent=true.");
   event.completed({ allowEvent: true });
 }
 
-Office.actions.associate('onMessageSendHandlerV2', onMessageSendHandlerV2);
+Office.actions.associate("onMessageSendHandlerV2", onMessageSendHandlerV2);

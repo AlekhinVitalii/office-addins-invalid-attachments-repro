@@ -272,7 +272,8 @@ function setReproBanner(item) {
         const banner = `<div style="border:2px solid #d9822b;background:#fff8e6;padding:8px 12px;margin-bottom:12px;font-family:sans-serif;">
           <strong>Header added and time when it was added:</strong> ${addedAt}
         </div>`;
-        const htmlToSet = banner + currentHtml + banner;
+        // const htmlToSet = banner + currentHtml + banner;
+        const htmlToSet = banner + currentHtml;
 
         console.log(
           `[repro] Calling body.setAsync(Html), addedAt=${addedAt}, length=${htmlToSet.length}...`,

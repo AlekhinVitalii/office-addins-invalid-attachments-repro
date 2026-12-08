@@ -4,7 +4,7 @@
            xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
            xsi:type="MailApp">
   <Id>84832e32-13e7-4307-a044-cbcabd0972c7</Id>
-  <Version>1.0.0</Version>
+  <Version>1.0.1</Version>
   <ProviderName>Repro</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="Attachment fail-open repro (v2 - onSend)"/>
@@ -47,7 +47,7 @@
       <Hosts>
         <Host xsi:type="MailHost">
           <Runtimes>
-            <Runtime resid="Functions.Url" />
+            <Runtime resid="Functions.Url"><Override type="javascript" resid="FunctionsJs.Url"/></Runtime>
           </Runtimes>
           <DesktopFormFactor>
             <FunctionFile resid="Functions.Url" />
@@ -63,6 +63,7 @@
       <Resources>
         <bt:Urls>
           <bt:Url id="Functions.Url" DefaultValue="https://office-addins-invalid-attachments-repro.pages.dev/repro-attachment-fail-open"/>
+          <bt:Url id="FunctionsJs.Url" DefaultValue="https://office-addins-invalid-attachments-repro.pages.dev/repro-attachment-fail-open.js"/>
         </bt:Urls>
         <bt:ShortStrings>
           <bt:String id="GetStarted.Title" DefaultValue="Attachment fail-open repro (v2)"/>

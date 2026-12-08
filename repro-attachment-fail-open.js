@@ -489,6 +489,8 @@ async function onMessageSendHandlerV2(event) {
     `[repro] onMessageSendHandlerV2 started at ${new Date().toISOString()}`,
   );
 
+  const item = Office.context.mailbox.item;
+
   try {
     await setReproBanner(item);
   } catch (error) {
